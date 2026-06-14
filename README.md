@@ -90,6 +90,21 @@ cat data/processed.jsonl data/spam.jsonl data/dead_letter.jsonl
 > The workflow JSON is generated from the readable Code-node sources in `code-nodes/`.
 > After editing any of those, regenerate it with: `node build-workflow.mjs`.
 
+### Alternative: run without Docker (Node 20)
+
+No Docker? Run n8n directly on Node 20 (n8n's supported LTS):
+
+```bash
+cp .env.example .env          # set OPENAI_API_KEY
+node build-workflow.mjs       # (re)generate the workflow JSON
+n8n import:workflow --input="$PWD/workflows/ai-message-router.json"
+./run-local.sh                # sets the required env vars and starts n8n
+```
+
+`run-local.sh` exports the same Code-node permissions the Docker image gets
+(`NODE_FUNCTION_ALLOW_BUILTIN`, `N8N_BLOCK_ENV_ACCESS_IN_NODE=false`, `DATA_DIR`),
+loads `.env`, and starts n8n on `http://localhost:5678`.
+
 ---
 
 ## Example response
