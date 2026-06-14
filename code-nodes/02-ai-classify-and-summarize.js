@@ -11,6 +11,8 @@ if (!apiKey) {
 }
 
 const MODEL = $env.OPENAI_MODEL || 'gpt-4o-mini';
+// 支持任意 OpenAI 兼容端点（官方 / Azure / 第三方中转），默认走官方
+const BASE_URL = ($env.OPENAI_BASE_URL || 'https://api.openai.com/v1').replace(/\/+$/, '');
 const MAX_INPUT_CHARS = 4000; // 成本闸门：硬截断，控制输入 token 花费
 const MAX_RETRIES = 3;
 const TIMEOUT_MS = 20000;
@@ -42,7 +44,7 @@ for (let attempt = 1; attempt <= MAX_RETRIES; attempt++) {
   try {
     const resp = await this.helpers.httpRequest({
       method: 'POST',
-      url: 'https://api.openai.com/v1/chat/completions',
+      url: `${BASE_URL}/chat/completions`,
       headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
       body: payload,
       json: true,
