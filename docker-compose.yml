@@ -10,21 +10,21 @@ services:
       - N8N_PORT=5678
       - N8N_PROTOCOL=http
       - WEBHOOK_URL=http://localhost:5678/
-      - GENERIC_TIMEZONE=Asia/Shanghai
+      - GENERIC_TIMEZONE=UTC
       - N8N_DIAGNOSTICS_ENABLED=false
       - N8N_PERSONALIZATION_ENABLED=false
-      # —— 本 demo 的关键开关：允许 Code 节点 require 内置模块 + 读环境变量 ——
+      # -- Key switches for this demo: allow Code nodes to require built-ins + read env vars --
       - NODE_FUNCTION_ALLOW_BUILTIN=crypto,fs,path
       - NODE_FUNCTION_ALLOW_EXTERNAL=*
       - N8N_BLOCK_ENV_ACCESS_IN_NODE=false
-      # —— 业务环境变量（从 .env 注入）——
+      # -- Application env vars (injected from .env) --
       - OPENAI_API_KEY=${OPENAI_API_KEY}
       - OPENAI_MODEL=${OPENAI_MODEL:-gpt-4o-mini}
       - OPENAI_BASE_URL=${OPENAI_BASE_URL:-https://api.openai.com/v1}
       - DATA_DIR=/data
     volumes:
-      - n8n_data:/home/node/.n8n   # n8n 自身数据（工作流/凭证/执行历史）
-      - ./data:/data               # 业务落盘：processed / spam / dead_letter
+      - n8n_data:/home/node/.n8n   # n8n's own data (workflows / credentials / execution history)
+      - ./data:/data               # app output: processed / spam / dead_letter
 
 volumes:
   n8n_data:

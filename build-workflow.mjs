@@ -1,6 +1,8 @@
-// 构建脚本：读取 code-nodes/*.js，注入工作流模板，生成可导入 n8n 的 workflows/ai-message-router.json
-// 好处：Code 节点的源码始终以可读 .js 形式维护，工作流 JSON 永远与之同步。
-// 运行：node build-workflow.mjs
+// Build script: read code-nodes/*.js, inject them into the workflow template, and
+// generate workflows/ai-message-router.json that can be imported into n8n.
+// Benefit: the Code-node sources stay in readable .js form and the workflow JSON
+// always stays in sync with them.
+// Run: node build-workflow.mjs
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';

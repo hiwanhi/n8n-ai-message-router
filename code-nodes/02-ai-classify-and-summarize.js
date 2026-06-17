@@ -1,19 +1,19 @@
-// ② LLM 分类 + 摘要（n8n Code 节点 · Run Once for Each Item）★ 本项目的核心“肌肉”
-// 这是纯拖拽 no-code 搞不定、客户却愿意付溢价的部分：
-//   - 成本闸门（硬截断输入 token）
-//   - 超时控制
-//   - 指数退避重试（应对限流/网络抖动）
-//   - 结构化输出 + 解析兜底（模型偶发坏 JSON 也不崩）
-//   - 每次调用的 token 与花费核算
+// (2) LLM Classify & Summarize (n8n Code node, Run Once for Each Item) - the core "muscle"
+// This is the part pure drag-and-drop no-code can't do, yet clients pay a premium for:
+//   - cost gate (hard input-token cap)
+//   - timeout control
+//   - exponential-backoff retries (handles rate limits / network flakiness)
+//   - structured output + parse fallback (an occasional bad JSON won't crash it)
+//   - per-call token and cost accounting
 const apiKey = $env.OPENAI_API_KEY;
 if (!apiKey) {
   throw new Error('CONFIG_ERROR: OPENAI_API_KEY is not set');
 }
 
 const MODEL = $env.OPENAI_MODEL || 'gpt-4o-mini';
-// 支持任意 OpenAI 兼容端点（官方 / Azure / 第三方中转），默认走官方
+// Support any OpenAI-compatible endpoint (official / Azure / third-party proxy); default to official
 const BASE_URL = ($env.OPENAI_BASE_URL || 'https://api.openai.com/v1').replace(/\/+$/, '');
-const MAX_INPUT_CHARS = 4000; // 成本闸门：硬截断，控制输入 token 花费
+const MAX_INPUT_CHARS = 4000; // cost gate: hard truncation to cap input-token spend
 const MAX_RETRIES = 3;
 const TIMEOUT_MS = 20000;
 
@@ -38,7 +38,7 @@ const payload = {
   ],
 };
 
-// —— 指数退避重试：失败自动恢复，而不是直接让流程崩掉 ——
+// -- Exponential-backoff retry: recover from failures instead of crashing the flow --
 let lastErr;
 for (let attempt = 1; attempt <= MAX_RETRIES; attempt++) {
   try {
@@ -54,7 +54,7 @@ for (let attempt = 1; attempt <= MAX_RETRIES; attempt++) {
     const raw = resp?.choices?.[0]?.message?.content ?? '{}';
     const usage = resp?.usage ?? {};
 
-    // —— 结构化解析兜底：坏 JSON 不让流程挂掉，降级成 other ——
+    // -- Structured-output fallback: bad JSON won't kill the flow, degrade to "other" --
     let classification;
     try {
       classification = JSON.parse(raw);
@@ -67,7 +67,7 @@ for (let attempt = 1; attempt <= MAX_RETRIES; attempt++) {
       };
     }
 
-    // —— 成本核算（按 gpt-4o-mini 价估算，让客户看清每条花费）——
+    // -- Cost accounting (estimated at gpt-4o-mini rates, so the client sees per-message cost) --
     const inTok = usage.prompt_tokens ?? 0;
     const outTok = usage.completion_tokens ?? 0;
     const estCostUsd = +(inTok * 0.15e-6 + outTok * 0.6e-6).toFixed(6);
@@ -80,11 +80,11 @@ for (let attempt = 1; attempt <= MAX_RETRIES; attempt++) {
   } catch (err) {
     lastErr = err;
     if (attempt < MAX_RETRIES) {
-      const backoffMs = 2 ** (attempt - 1) * 500; // 500ms → 1s → 2s
+      const backoffMs = 2 ** (attempt - 1) * 500; // 500ms -> 1s -> 2s
       await new Promise((r) => setTimeout(r, backoffMs));
     }
   }
 }
 
-// 重试耗尽：抛错 → 错误输出进死信队列，可后续补偿，绝不静默丢失
+// Retries exhausted: throw -> error output -> dead-letter queue for later compensation, never silently dropped
 throw new Error(`LLM_CALL_FAILED after ${MAX_RETRIES} attempts: ${lastErr?.message ?? lastErr}`);

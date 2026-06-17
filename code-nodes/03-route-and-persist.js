@@ -1,6 +1,6 @@
-// ③ 路由 & 落盘（n8n Code 节点 · Run Once for Each Item）
-// 按分类把记录分流到不同文件（演示路由逻辑）。
-// 生产中只需把 appendFileSync 换成「写 CRM / Google Sheet / Slack 通知」节点即可。
+// (3) Route & Persist (n8n Code node, Run Once for Each Item)
+// Fan out records to different files by category (demonstrates routing logic).
+// In production, just swap appendFileSync for "write to CRM / Google Sheet / Slack" nodes.
 const fs = require('fs');
 const path = require('path');
 
@@ -18,7 +18,7 @@ const record = {
 };
 fs.appendFileSync(targetFile, JSON.stringify(record) + '\n');
 
-// 返回精简结果给 webhook 调用方
+// Return a slim result to the webhook caller
 return {
   status: 'ok',
   idempotencyKey: $json.idempotencyKey,
